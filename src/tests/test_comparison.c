@@ -40,6 +40,15 @@ START_TEST(test_is_equal_different_scales) {
 }
 END_TEST
 
+START_TEST(test_is_equal_max_scale) {
+  s21_decimal one = {{1, 0, 0, 0}};
+  // 10^28 stored across all three words, with a scale of 28.
+  s21_decimal scaled = {{0x10000000, 0x3E250261, 0x204FCE5E, 28 << 16}};
+  ck_assert_int_eq(s21_is_equal(one, scaled), 1);
+  ck_assert_int_eq(s21_is_not_equal(scaled, one), 0);
+}
+END_TEST
+
 START_TEST(test_is_equal_different_signs) {
   s21_decimal a = {{100, 0, 0, 0}};
   s21_decimal b = {{100, 0, 0, (int)0x80000000}};
@@ -171,6 +180,18 @@ START_TEST(test_is_less_different_scales_neg) {
 }
 END_TEST
 
+START_TEST(test_is_less_max_scale_neighbors) {
+  s21_decimal one = {{1, 0, 0, 0}};
+  // The closest representable values on either side of 1.
+  s21_decimal below = {{0x0FFFFFFF, 0x3E250261, 0x204FCE5E, 28 << 16}};
+  s21_decimal above = {{0x10000001, 0x3E250261, 0x204FCE5E, 28 << 16}};
+  ck_assert_int_eq(s21_is_less(below, one), 1);
+  ck_assert_int_eq(s21_is_greater(above, one), 1);
+  ck_assert_int_eq(s21_is_less_or_equal(above, one), 0);
+  ck_assert_int_eq(s21_is_greater_or_equal(below, one), 0);
+}
+END_TEST
+
 START_TEST(test_is_less_high_bits) {
   s21_decimal a = {{0xFFFFFFFF, 1, 0, 0}};
   s21_decimal b = {{0xFFFFFFFF, 2, 0, 0}};
@@ -281,6 +302,7 @@ Suite *suite_comparison(void) {
   tcase_add_test(tc_equal, test_is_equal_zeroes);
   tcase_add_test(tc_equal, test_is_equal_zeroes_scaled);
   tcase_add_test(tc_equal, test_is_equal_different_scales);
+  tcase_add_test(tc_equal, test_is_equal_max_scale);
   tcase_add_test(tc_equal, test_is_equal_different_signs);
   tcase_add_test(tc_equal, test_is_equal_different_values);
   tcase_add_test(tc_equal, test_is_equal_large_numbers);
@@ -303,6 +325,7 @@ Suite *suite_comparison(void) {
   tcase_add_test(tc_less, test_is_less_zero_and_numbers);
   tcase_add_test(tc_less, test_is_less_different_scales);
   tcase_add_test(tc_less, test_is_less_different_scales_neg);
+  tcase_add_test(tc_less, test_is_less_max_scale_neighbors);
   tcase_add_test(tc_less, test_is_less_high_bits);
   suite_add_tcase(s, tc_less);
 
